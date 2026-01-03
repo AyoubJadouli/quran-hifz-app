@@ -1,0 +1,40 @@
+name: quran_hifz_mobile
+description: Quran Hifz app (Flutter) following Clean Architecture with domain/application/presentation layers and platform channels.
+publish_to: "none"
+version: 0.0.1+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.19.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.4.0
+  fpdart: ^1.1.0
+  equatable: ^2.0.5
+  cupertino_icons: ^1.0.6
+  path_provider: ^2.1.3
+
+  # Local path packages
+  quran_data:
+    path: ../../packages/quran_data
+  audio_core:
+    path: ../../packages/audio_core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  mockito: ^5.4.4
+  build_runner: ^2.4.11
+  lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/quran/
+    - assets/quran/arabic/quran-uthmani.json
+    - assets/quran/en/en.sahih.json
+    - assets/quran/transliteration/en.transliteration.json
+    # - assets/audio/
+    # - assets/images/

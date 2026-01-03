@@ -1,0 +1,27 @@
+include: package:lints/recommended.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+
+lints:
+  rules:
+    # General
+    - always_use_package_imports
+    - prefer_const_constructors
+    - prefer_const_literals_to_create_immutables
+    - unnecessary_const
+    - avoid_print
+    - avoid_redundant_argument_values
+    - unnecessary_parenthesis
+
+    # Code health
+    - unawaited_futures
+    - avoid_slow_async_io
+    - depend_on_referenced_packages
+
+    # Style
+    - sort_pub_dependencies
+    - cancel_subscriptions
