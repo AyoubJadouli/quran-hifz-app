@@ -17,6 +17,8 @@ class _PlaybackScreenState extends ConsumerState<PlaybackScreen> {
   Future<void> _play() async {
     final last = ref.read(lastRecordingPathProvider);
     final path = last ?? '/path/to/sample.m4a';
+    // Ensure auto-slide can resolve the active recording being played
+    ref.read(lastRecordingPathProvider.notifier).state = path;
     await ref.read(playbackProvider.notifier).start(path, speed: _speed);
   }
 

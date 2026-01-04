@@ -128,6 +128,42 @@ User Action → Platform Channel → Native Recorder
                         (Optional) Cloud Upload
 ```
 
+#### Per-Ayah Segmented Recording (Pattern)
+
+Overview
+- Each ayah within a selected chunk is recorded to its own audio file.
+- The UI shows a single continuous session across the chunk, but recording is stopped/started at ayah boundaries.
+- After Finish, user is prompted for an optional recitation name; if empty, a random 4-digit suffix is used. All ayah files are renamed to include this suffix.
+
+Directory Layout
+```
+Documents/recordings/
+  session_{timestamp}/
+    s{surah(3d)}_a{ayah(3d)}_{suffix}.m4a
+    e.g., s002_a255_Hafs.m4a or s002_a255_4821.m4a
+```
+
+File Naming
+- Base: s{surah(3d)}_a{ayah(3d)}.m4a during capture
+- Final on finish: s{surah(3d)}_a{ayah(3d)}_{suffix}.m4a
+- Suffix = user input OR 4-digit random default
+
+Data Mapping
+- Recording.segments[i].filePath points to the ayah audio file for the i-th segment.
+- Timing fields (startMs/endMs) remain for future waveform/visualization needs.
+
+Clean Architecture Placement
+- Presentation layer (RecordingPage) orchestrates UI and per-ayah start/stop.
+- Application layer can encapsulate reusable logic (future refactor: use case to compute filenames/session dir).
+- Domain layer remains pure; entities extended with an optional filePath on RecordingSegment.
+- Core layer implements platform channels only; no business logic.
+
+Platform Channel Contract (Mobile)
+- startRecording(filePath) invoked for each ayah.
+- stopRecording() on ayah boundary and at finish.
+- Android implementation already supports repeated start/stop calls (MediaRecorder).
+- iOS to implement matching start/stop behavior in parity work.
+
 ### Playback Flow
 ```
 User Action → Use Case → Repository → Get Recording

@@ -24,35 +24,42 @@ class ChunkNavigator extends ConsumerWidget {
                 ? '$start – $end'
                 : 'Chunk: $start – $end  (${cfg.chunkSize}/chunk)';
             final isRtl = Directionality.of(context) == TextDirection.rtl;
+            final int count = (end - start + 1);
             return Row(
               mainAxisSize: MainAxisSize.max,
               children: [
-                Flexible(
-                  child: Text(
-                    titleText,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 8),
                 if (compact) ...[
-                  IconButton(
-                    icon: Icon(isRtl ? Icons.skip_previous : Icons.skip_next, size: 20),
-                    tooltip: 'Next chunk',
-                    onPressed: nextChunk,
-                    visualDensity: VisualDensity.compact,
-                    constraints:
-                        const BoxConstraints(minWidth: 36, minHeight: 36),
+                  Tooltip(
+                    message: 'Prev chunk << - $end $start',
+                    child: OutlinedButton(
+                      onPressed: nextChunk,
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Colors.green, width: 2),
+                        minimumSize: const Size(36, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        visualDensity: VisualDensity.compact,
+                        foregroundColor: Colors.green,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.keyboard_double_arrow_left, size: 18),
+                          const SizedBox(width: 4),
+                          Text('<< - $end $start'),
+                        ],
+                      ),
+                    ),
                   ),
                 ] else ...[
                   OutlinedButton.icon(
-                    icon: Icon(isRtl ? Icons.skip_previous : Icons.skip_next, size: 18),
-                    label: const Text('Next Chunk'),
+                    icon: const Icon(Icons.keyboard_double_arrow_left, size: 18),
+                    label: Text('<< - $end $start'),
                     style: OutlinedButton.styleFrom(
                       visualDensity: VisualDensity.compact,
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
                       minimumSize: const Size(0, 36),
+                      side: const BorderSide(color: Colors.green, width: 2),
+                      foregroundColor: Colors.green,
                     ),
                     onPressed: nextChunk,
                   ),

@@ -1,10 +1,15 @@
 # Active Context
 
 ## Current Focus
-**Phase**: App scaffolding (Dart layers + native stubs)
-**Goal**: Prepare runnable Flutter project via Flutter SDK and integrate native channels
+**Phase**: MVP foundation (recording & playback)
+**Goal**: Implement per-ayah recording with optional recitation suffix; refine UI and prepare iOS parity
 
 ## Recent Changes
+
+- Implemented per-ayah recording flow: each ayah is recorded to a separate file, while the session displays the full chunk range being recorded.
+- Added optional recitation name prompt on Finish; if omitted, a random 4-digit suffix is applied. All ayah files get renamed to include the chosen suffix.
+- Persisted per-ayah file paths in RecordingSegment.filePath to enable ayah-level playback/processing.
+- Updated top bar Next Chunk button styling: left-facing double-arrow icon with green border and label format "<< end-start".
 - Created comprehensive project structure
 - Established repository rules and development workflow
 - Defined Memory Bank system

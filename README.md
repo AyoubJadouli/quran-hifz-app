@@ -150,6 +150,13 @@ Cline syncs Memory Bank with code changes.
 
 Toggle between modes as needed!
 
+## 🎙️ Recording Behavior (MVP)
+- Recording is segmented per ayah within a selected chunk.
+- Files are saved under Documents/recordings/session_{timestamp}/ as s{surah(3d)}_a{ayah(3d)}_{suffix}.m4a
+  - Example: s002_a255_Hafs.m4a or s002_a255_4821.m4a
+- On Finish, you can enter an optional recitation name to use as the suffix; if left empty, a random 4-digit number is used.
+- Each saved session stores ayah-level file paths in RecordingSegment.filePath for future playback/processing.
+
 ---
 
 ## 📋 Project Conventions

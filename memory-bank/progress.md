@@ -1,8 +1,8 @@
 # Progress
 
 ## Project Status
-**Current Phase**: 🟡 Scaffolding & Architecture
-**Overall Completion**: 5%
+**Current Phase**: 🟡 MVP foundation (Recording & Playback)
+**Overall Completion**: 10%
 **Next Milestone**: MVP - Basic Recording & Playback
 
 ## Milestones
@@ -28,12 +28,12 @@
 
 #### Core Features
 - [ ] **Audio Recording** (Critical Path)
-  - [ ] Platform channel interface
-  - [ ] Android native recorder
+  - [x] Platform channel interface
+  - [x] Android native recorder
   - [ ] iOS native recorder
-  - [ ] File storage implementation
-  - [ ] Recording metadata
-  - [ ] UI for recording control
+  - [x] File storage implementation
+  - [x] Recording metadata
+  - [x] UI for recording control
 
 - [ ] **Audio Playback** (Critical Path)
   - [ ] Platform channel interface
@@ -60,7 +60,7 @@
 
 - [ ] **Basic UI**
   - [ ] Home screen
-  - [ ] Recording screen
+  - [x] Recording screen
   - [ ] Playback screen
   - [ ] Chunk selection screen
   - [ ] Settings screen (basic)
@@ -148,9 +148,9 @@
 
 ## Feature Status Breakdown
 
-### Audio Recording (0% Complete)
+### Audio Recording (60% Complete)
 **Priority**: 🔴 Critical
-**Status**: Not started
+**Status**: In progress
 **Dependencies**: None
 **Blockers**: None
 **Estimated Effort**: 1-2 weeks
@@ -184,6 +184,8 @@
 **Estimated Effort**: 1 week
 
 ## Recent Updates
+- Per-ayah recording implemented with per-file ayah segmentation and suffix prompt (random default).
+- Updated top bar Next Chunk button: left icon "<< end-start" with green border.
 - Implemented Riverpod providers: playbackSpeedProvider and ayahRepetitionsProvider (settings_providers.dart)
 - Fixed RenderFlex bottom overflow in recordings_panel.dart by making the empty-state area flexible
 - Replaced speed/repetition chip groups with compact cyclic buttons in ControlDock (48x48 square, loop icon, cycles on tap)

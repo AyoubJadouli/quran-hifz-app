@@ -11,11 +11,15 @@ class RecordingSegment {
   /// End time (ms) within the full recording (inclusive end boundary)
   final int endMs;
 
+  /// Optional per-ayah audio file path when recorded as separate file
+  final String? filePath;
+
   const RecordingSegment({
     required this.ayahIndex,
     required this.order,
     required this.startMs,
     required this.endMs,
+    this.filePath,
   });
 
   RecordingSegment copyWith({
@@ -23,12 +27,14 @@ class RecordingSegment {
     int? order,
     int? startMs,
     int? endMs,
+    String? filePath,
   }) {
     return RecordingSegment(
       ayahIndex: ayahIndex ?? this.ayahIndex,
       order: order ?? this.order,
       startMs: startMs ?? this.startMs,
       endMs: endMs ?? this.endMs,
+      filePath: filePath ?? this.filePath,
     );
   }
 }

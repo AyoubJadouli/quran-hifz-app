@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -39,6 +40,11 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
   Timer? _timer;
   String? _currentPath;
 
+  // Per-ayah file paths captured as we record each ayah
+  final Map<int, String> _ayahFilePaths = {};
+  // Session directory for this recording run
+  String? _sessionDir;
+
   List<Ayah> _chunk = const [];
   Surah? _surah;
 
@@ -54,21 +60,50 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
     super.dispose();
   }
 
-  Future<String> _nextRecordingPath() async {
+  Future<void> _ensureSessionDir() async {
+    if (_sessionDir != null) return;
     final appDir = await getApplicationDocumentsDirectory();
     final recDir = Directory('${appDir.path}/recordings');
     if (!await recDir.exists()) {
       await recDir.create(recursive: true);
     }
     final ts = DateTime.now().millisecondsSinceEpoch;
-    final path = '${recDir.path}/rec_$ts.m4a';
-    return path;
+    final session = Directory('${recDir.path}/session_$ts');
+    if (!await session.exists()) {
+      await session.create(recursive: true);
+    }
+    _sessionDir = session.path;
+  }
+
+  String _buildAyahFileName(int surah, int ayah, {String? suffix}) {
+    final s = surah.toString().padLeft(3, '0');
+    final a = ayah.toString().padLeft(3, '0');
+    final suf = (suffix == null || suffix.trim().isEmpty) ? '' : '_${suffix.trim()}';
+    return 's${s}_a${a}${suf}.m4a';
+  }
+
+  Future<String> _buildAyahFilePath(int surah, int ayah) async {
+    await _ensureSessionDir();
+    return '$_sessionDir/${_buildAyahFileName(surah, ayah)}';
+  }
+
+  String _appendSuffixToPath(String path, String suffix) {
+    final file = File(path);
+    final dir = file.parent.path;
+    final name = file.uri.pathSegments.last;
+    final dot = name.lastIndexOf('.');
+    final base = dot >= 0 ? name.substring(0, dot) : name;
+    final ext = dot >= 0 ? name.substring(dot) : '';
+    return '$dir/${base}_$suffix$ext';
   }
 
   Future<void> _ensureStartRecording() async {
     if (_isRecording) return;
     final audio = ref.read(audioPlatformProvider);
-    final path = await _nextRecordingPath();
+    // Build per-ayah file path for current ayah
+    final surahNumber = _surah?.number ?? 0;
+    final ayahNumber = _chunk[_currentAyahIndex].ayahNumber;
+    final path = await _buildAyahFilePath(surahNumber, ayahNumber);
     await audio.startRecording(path);
     setState(() {
       _currentPath = path;
@@ -113,6 +148,10 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
     } catch (_) {
       // Platform may not implement stop; proceed to finalize locally
     }
+    // Capture last ayah file path if any
+    if (_currentPath != null) {
+      _ayahFilePaths[_currentAyahIndex] = _currentPath!;
+    }
     _timer?.cancel();
     setState(() {
       _isRecording = false;
@@ -120,11 +159,15 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
     });
     // Publish last path for playback usage + persist to repository
     if (_currentPath != null) {
-      ref.read(lastRecordingPathProvider.notifier).state = _currentPath;
+      ref.read(lastRecordingPathProvider.notifier).state = _sessionDir ?? _currentPath;
 
       final id = DateTime.now().millisecondsSinceEpoch.toString();
       final startAyah = _chunk.isNotEmpty ? _chunk.first.ayahNumber : 1;
       final endAyah = _chunk.isNotEmpty ? _chunk.last.ayahNumber : _currentAyahIndex + 1;
+
+      // Ask for optional recitation suffix and rename per-ayah files
+      final suffix = await _askSuffix();
+      await _applySuffixRename(suffix);
 
       // Build per-ayah recording segments (global ayah indices) so chunks can adapt later
       final List<RecordingSegment> segments = [];
@@ -147,6 +190,7 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
           order: i,
           startMs: prev.inMilliseconds,
           endMs: endTs.inMilliseconds,
+          filePath: _ayahFilePaths[i],
         ));
 
         prev = endTs;
@@ -190,15 +234,32 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
     );
   }
 
-  void _nextAyah() {
+  void _nextAyah() async {
     if (_chunk.isEmpty) return;
+    final audio = ref.read(audioPlatformProvider);
+
+    // Mark current ayah as completed and capture timestamp + file path
     _ayahStatuses[_currentAyahIndex] = AyahRecordingStatus.completed;
     _ayahTimestamps[_currentAyahIndex] = _elapsed;
+    try {
+      await audio.stopRecording();
+    } catch (_) {}
+    if (_currentPath != null) {
+      _ayahFilePaths[_currentAyahIndex] = _currentPath!;
+    }
 
     if (_currentAyahIndex < _chunk.length - 1) {
       setState(() {
         _currentAyahIndex++;
         _ayahStatuses[_currentAyahIndex] = AyahRecordingStatus.recording;
+      });
+      // Start next ayah recording
+      final surahNumber = _surah?.number ?? 0;
+      final nextAyahNumber = _chunk[_currentAyahIndex].ayahNumber;
+      final nextPath = await _buildAyahFilePath(surahNumber, nextAyahNumber);
+      await audio.startRecording(nextPath);
+      setState(() {
+        _currentPath = nextPath;
       });
       HapticFeedback.lightImpact();
     } else {
@@ -208,6 +269,63 @@ class _RecordingPageState extends ConsumerState<RecordingPage> {
 
   Future<void> _finishRecording() async {
     await _stopAndSave();
+  }
+
+  Future<String> _askSuffix() async {
+    String input = '';
+    final result = await showDialog<String?>(
+      context: context,
+      builder: (ctx) {
+        final controller = TextEditingController();
+        return AlertDialog(
+          title: const Text('Recitation name (optional)'),
+          content: TextField(
+            controller: controller,
+            decoration: const InputDecoration(
+              hintText: 'e.g., Hafs, Warsh, or leave empty',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, null),
+              child: const Text('SKIP'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+              child: const Text('OK'),
+            ),
+          ],
+        );
+      },
+    );
+    input = (result ?? '').trim();
+    if (input.isEmpty) {
+      // Default to random number if nothing provided
+      final rnd = Random();
+      input = (1000 + rnd.nextInt(9000)).toString(); // 4-digit random
+    }
+    return input;
+  }
+
+  Future<void> _applySuffixRename(String suffix) async {
+    // Rename all per-ayah files to include suffix, update map
+    for (final entry in _ayahFilePaths.entries.toList()) {
+      final oldPath = entry.value;
+      final newPath = _appendSuffixToPath(oldPath, suffix);
+      try {
+        final file = File(oldPath);
+        if (await file.exists()) {
+          await file.rename(newPath);
+          _ayahFilePaths[entry.key] = newPath;
+          // If current path matches old one, update pointer
+          if (_currentPath == oldPath) {
+            _currentPath = newPath;
+          }
+        }
+      } catch (_) {
+        // If rename fails, keep old path
+      }
+    }
   }
 
   Future<bool> _onBackPressed() async {
